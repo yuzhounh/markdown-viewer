@@ -252,7 +252,7 @@ struct Caption {
         bool selected_text = false, bool highlighted = false) {
         HFONT font = CreateFontW(-int(13*scale),0,0,0,selected_text ? FW_MEDIUM : FW_NORMAL,
             FALSE,FALSE,FALSE,DEFAULT_CHARSET,OUT_DEFAULT_PRECIS,CLIP_DEFAULT_PRECIS,
-            CLEARTYPE_QUALITY,DEFAULT_PITCH,L"Segoe UI");
+            CLEARTYPE_QUALITY,DEFAULT_PITCH,L"Microsoft YaHei");
         auto old = SelectObject(dc,font);
         Color c = high_contrast && highlighted?system_color(COLOR_HIGHLIGHTTEXT):selected_text ? foreground() : muted();
         SetTextColor(dc,RGB(c.GetR(),c.GetG(),c.GetB()));

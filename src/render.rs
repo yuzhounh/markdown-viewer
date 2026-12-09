@@ -36,6 +36,19 @@ pub fn markdown_to_html(source: &str) -> String {
 pub fn document(markdown: &str, title: &str) -> String {
     let body = markdown_to_html(markdown);
     let safe_title = escape_html(title);
+    // KaTeX (script plus stylesheet with embedded fonts) is by far the largest part of a page and
+    // only needed when the document contains formulas; app.js calls it only for these elements.
+    let has_math = body.contains("math-inline") || body.contains("math-display");
+    let katex_style = if has_math {
+        format!("<style>{KATEX_STYLE}</style>")
+    } else {
+        String::new()
+    };
+    let katex_script = if has_math {
+        format!("<script>{KATEX_SCRIPT}</script>")
+    } else {
+        String::new()
+    };
 
     format!(
         r#"<!doctype html>
@@ -45,7 +58,7 @@ pub fn document(markdown: &str, title: &str) -> String {
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' data: https: http:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; font-src 'self' data:">
   <title>{safe_title}</title>
-  <style>{KATEX_STYLE}</style>
+  {katex_style}
   <style>{STYLE}</style>
 </head>
 <body>
@@ -61,7 +74,7 @@ pub fn document(markdown: &str, title: &str) -> String {
     <nav id="toc"></nav>
   </aside>
   <main id="reader"><article id="content" class="markdown-body">{body}</article></main>
-  <script>{KATEX_SCRIPT}</script>
+  {katex_script}
   <script>{SCRIPT}</script>
 </body>
 </html>"#
@@ -106,6 +119,17 @@ mod tests {
         assert!(
             rendered.contains(r#"<span class="math math-display">w^TQw=\Vert Pw\rVert_2^2</span>"#)
         );
+    }
+
+    #[test]
+    fn katex_is_embedded_only_for_documents_with_math() {
+        let plain = document("# Hello
+
+No formulas, only $5 and $6.", "plain");
+        let math = document("Inline $x^2$.", "math");
+
+        // KaTeX script and stylesheet add well over 250 KB.
+        assert!(plain.len() + 250_000 < math.len());
     }
 
     #[test]
